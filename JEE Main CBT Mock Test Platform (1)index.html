@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEE Main CBT Mock Test Platform - QFT-05</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+      color: #111827;
+    }
+
+    /* Authentic NTA Palette Status Shapes */
+    .nta-btn {
+      width: 38px;
+      height: 36px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      user-select: none;
+    }
+    .nta-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .nta-btn.active-q {
+      outline: 2px solid #1d4ed8;
+      outline-offset: 1px;
+    }
+    /* Not Visited: Gray Square */
+    .status-not-visited {
+      background-color: #e5e7eb;
+      color: #374151;
+      border-color: #9ca3af;
+      border-radius: 4px;
+    }
+    /* Not Answered: Red Polygon / Rounded Bottom */
+    .status-not-answered {
+      background-color: #dc2626;
+      color: #ffffff;
+      border-color: #b91c1c;
+      border-radius: 4px 4px 12px 12px;
+    }
+    /* Answered: Green Polygon / Rounded Top */
+    .status-answered {
+      background-color: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+      border-radius: 12px 12px 4px 4px;
+    }
+    /* Marked for Review: Purple Circle */
+    .status-marked {
+      background-color: #7c3aed;
+      color: #ffffff;
+      border-color: #6d28d9;
+      border-radius: 9999px;
+    }
+    /* Answered & Marked for Review: Purple Circle with green dot */
+    .status-answered-marked {
+      background-color: #7c3aed;
+      color: #ffffff;
+      border-color: #6d28d9;
+      border-radius: 9999px;
+      position: relative;
+    }
+    .status-answered-marked::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      background-color: #22c55e;
+      border: 1.5px solid #ffffff;
+      border-radius: 9999px;
+    }
+
+    /* Custom Scrollbar for Palette & Question Area */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast / Message Box (Never use alert/confirm) -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-lg shadow-xl border border-slate-700 text-sm transition-all"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl border border-gray-300 max-w-md w-full p-6">
+      <h3 id="confirmTitle" class="text-lg font-bold text-gray-900 mb-2">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-gray-600 mb-6"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2 text-sm font-medium bg-gray-200 hover:bg-gray-300 text-gray-800 rounded">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 text-sm font-medium bg-blue-700 hover:bg-blue-800 text-white rounded">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Import New Test Modal -->
+  <div id="importTestModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl border border-gray-300 max-w-xl w-full p-6">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <h3 class="text-lg font-bold text-blue-900">Add / Import New Mock Test</h3>
+        <button onclick="closeImportModal()" class="text-gray-500 hover:text-gray-800 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-gray-600 mb-3">
+        Paste a test JSON object below to add <strong>Test 2, Test 3...</strong> directly into your dashboard. You can also send new question photos in chat and paste the generated JSON here.
+      </p>
+      <input id="newTestTitle" type="text" placeholder="e.g., Test 2: Quizrr Full Test (QFT)-06" class="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+      <textarea id="newTestJson" rows="6" placeholder='[{"subject":"Physics","type":"MCQ","text":"Sample Q?","options":["A","B","C","D"],"answer":"A"}]' class="w-full border border-gray-300 rounded px-3 py-2 text-xs font-mono mb-4 focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeImportModal()" class="px-4 py-2 text-sm bg-gray-200 hover:bg-gray-300 rounded font-medium">Cancel</button>
+        <button onclick="importNewTest()" class="px-4 py-2 text-sm bg-blue-700 hover:bg-blue-800 text-white rounded font-medium">Import Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 1: AUTHENTICATION SCREEN ================= -->
+  <div id="authView" class="flex-1 flex flex-col justify-center items-center p-4 bg-gradient-to-b from-blue-900 via-blue-800 to-slate-100">
+    <div class="w-full max-w-md bg-white rounded-lg shadow-2xl border border-gray-300 overflow-hidden">
+      <div class="bg-blue-900 text-white px-6 py-5 text-center border-b-4 border-amber-400">
+        <div class="text-xs uppercase tracking-widest text-blue-200 font-semibold">National Testing Agency Style Portal</div>
+        <h1 class="text-xl font-bold mt-1">JEE Main CBT Mock Test Platform</h1>
+        <p class="text-xs text-blue-200 mt-1">Physics • Chemistry • Mathematics (+4 / -1)</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="flex border-b border-gray-200 bg-gray-50">
+        <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="flex-1 py-3 text-sm font-semibold text-blue-800 border-b-2 border-blue-800 bg-white">Login</button>
+        <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="flex-1 py-3 text-sm font-semibold text-gray-500 hover:text-gray-800">Create Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Roll Number / User ID</label>
+          <input id="loginRoll" type="text" required placeholder="e.g., 2601001" class="w-full border border-gray-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Password</label>
+          <input id="loginPass" type="password" required placeholder="Enter password" class="w-full border border-gray-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded shadow transition">Sign In to Portal</button>
+        <p class="text-xs text-gray-500 text-center">New user? Switch to <strong>Create Account</strong> to set your Roll Number & Password.</p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" onsubmit="handleRegister(event)" class="p-6 space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Full Name</label>
+          <input id="regName" type="text" required placeholder="e.g., Raghav Sharma" class="w-full border border-gray-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Roll Number / User ID</label>
+          <input id="regRoll" type="text" required placeholder="Set your Roll Number" class="w-full border border-gray-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Password</label>
+          <input id="regPass" type="password" required placeholder="Create a password" class="w-full border border-gray-300 rounded px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded shadow transition">Create Account & Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 2: DASHBOARD ================= -->
+  <div id="dashboardView" class="hidden flex-1 flex flex-col">
+    <!-- Dashboard Header -->
+    <header class="bg-blue-900 text-white shadow border-b-4 border-amber-400">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">JEE Main CBT Mock Test Platform</h1>
+          <p class="text-xs text-blue-200">Candidate Dashboard & Test Series Portal</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right text-xs sm:text-sm">
+            <div class="font-semibold" id="dashUserName">Candidate</div>
+            <div class="text-blue-200" id="dashUserRoll">Roll No: -</div>
+          </div>
+          <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- Resume Saved Test Banner -->
+      <div id="resumeBanner" class="hidden bg-amber-50 border border-amber-400 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div>
+          <div class="text-xs font-bold uppercase text-amber-800">Saved Progress Detected</div>
+          <div id="resumeText" class="text-sm font-semibold text-gray-900 mt-0.5">You have an in-progress test.</div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="resumeSavedTest()" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2 rounded shadow">Resume Saved Test</button>
+          <button onclick="discardSavedTest()" class="bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 text-sm font-medium px-3 py-2 rounded">Discard</button>
+        </div>
+      </div>
+
+      <!-- Active Tests Section -->
+      <section class="bg-white rounded-lg border border-gray-300 shadow-sm overflow-hidden">
+        <div class="bg-blue-50 border-b border-gray-300 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-blue-900">Active Mock Tests</h2>
+          <button onclick="openImportModal()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded shadow">
+            + Add / Upload New Test (Test 2, Test 3...)
+          </button>
+        </div>
+        <div id="testsGrid" class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- Saved Score Reports Table -->
+      <section class="bg-white rounded-lg border border-gray-300 shadow-sm overflow-hidden">
+        <div class="bg-gray-50 border-b border-gray-300 px-5 py-3">
+          <h2 class="text-base font-bold text-gray-900">Saved Score Reports</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-100 text-gray-700 text-xs uppercase border-b border-gray-300">
+              <tr>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Test Name</th>
+                <th class="px-4 py-3">Total Score</th>
+                <th class="px-4 py-3">Physics</th>
+                <th class="px-4 py-3">Chemistry</th>
+                <th class="px-4 py-3">Maths</th>
+                <th class="px-4 py-3">Accuracy</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="reportsTableBody" class="divide-y divide-gray-200">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= VIEW 3: NTA CBT TEST INTERFACE ================= -->
+  <div id="testView" class="hidden flex-1 flex flex-col bg-white">
+    <!-- Top Blue NTA Exam Header -->
+    <header class="bg-blue-900 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b-2 border-blue-950 shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="bg-white text-blue-900 font-bold text-xs px-2 py-1 rounded">NTA CBT</div>
+        <div>
+          <h1 id="examHeaderTitle" class="text-sm sm:text-base font-bold leading-tight">JEE Main CBT Mock Test Platform - QFT-05</h1>
+          <div class="text-[11px] text-blue-200">Marking: MCQ (+4, -1) | Numerical (+4, 0)</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-5">
+        <div class="bg-slate-900 border border-slate-600 rounded px-3 py-1 text-center">
+          <div class="text-[10px] text-slate-300 uppercase leading-none">Time Left</div>
+          <div id="examTimer" class="text-sm sm:text-base font-mono font-bold text-amber-400">03:00:00</div>
+        </div>
+        <div class="hidden sm:block text-right text-xs">
+          <div id="examUserName" class="font-semibold">Candidate</div>
+          <div id="examUserRoll" class="text-blue-200">Roll No: -</div>
+        </div>
+        <button onclick="saveProgressAndExit()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-1.5 rounded border border-slate-500">
+          Save & Dashboard
+        </button>
+      </div>
+    </header>
+
+    <!-- Subject Tabs Bar (Exact Sequence: Physics -> Chemistry -> Maths) -->
+    <nav class="bg-gray-100 border-b border-gray-300 px-3 py-1.5 flex items-center gap-2 overflow-x-auto shrink-0">
+      <button id="subTabPhysics" onclick="switchSubject('Physics')" class="px-4 py-1.5 text-sm font-bold rounded-t border border-gray-300 bg-blue-700 text-white">Physics (Q1–Q25)</button>
+      <button id="subTabChemistry" onclick="switchSubject('Chemistry')" class="px-4 py-1.5 text-sm font-bold rounded-t border border-gray-300 bg-white text-gray-700 hover:bg-blue-50">Chemistry (Q26–Q50)</button>
+      <button id="subTabMaths" onclick="switchSubject('Maths')" class="px-4 py-1.5 text-sm font-bold rounded-t border border-gray-300 bg-white text-gray-700 hover:bg-blue-50">Maths (Q51–Q75)</button>
+    </nav>
+
+    <!-- Main Split Area: Left Question | Right Permanent Palette -->
+    <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+      <!-- LEFT: Question Display & Action Bar -->
+      <div class="flex-1 flex flex-col min-w-0 border-r border-gray-300">
+        <!-- Question Meta Bar -->
+        <div class="bg-white border-b border-gray-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="qNumberBadge" class="font-bold text-base text-blue-900">Question 1</span>
+            <span id="qOrigBadge" class="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded border border-gray-300">Paper Q26</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="qTypeBadge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-300">MCQ (+4, -1)</span>
+          </div>
+        </div>
+
+        <!-- Question Body (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-white">
+          <div id="qText" class="text-sm sm:text-base text-gray-900 leading-relaxed whitespace-pre-line font-medium mb-6">
+            Loading question...
+          </div>
+
+          <!-- Options / Numerical Input Container -->
+          <div id="qInputArea" class="space-y-3 max-w-2xl"></div>
+        </div>
+
+        <!-- Bottom NTA Action Bar -->
+        <div class="bg-gray-100 border-t border-gray-300 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="saveAndNext()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded shadow">Save & Next</button>
+            <button onclick="markForReviewAndNext()" class="bg-purple-700 hover:bg-purple-800 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded shadow">Mark for Review & Next</button>
+            <button onclick="clearResponse()" class="bg-white hover:bg-gray-200 text-gray-800 border border-gray-400 text-xs sm:text-sm font-semibold px-4 py-2 rounded">Clear Response</button>
+          </div>
+          <button onclick="promptSubmitTest()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs sm:text-sm font-bold px-5 py-2 rounded shadow">Submit Test</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Permanent Side-by-Side Question Palette -->
+      <aside class="w-full lg:w-80 bg-blue-50/60 flex flex-col shrink-0 border-t lg:border-t-0 border-gray-300">
+        <!-- Status Legend with Live Counts -->
+        <div class="p-3 bg-white border-b border-gray-300">
+          <div class="grid grid-cols-2 gap-2 text-xs font-medium text-gray-700">
+            <div class="flex items-center gap-2">
+              <span id="cntAnswered" class="w-6 h-6 text-[11px] font-bold inline-flex items-center justify-center status-answered">0</span>
+              <span>Answered</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="cntNotAnswered" class="w-6 h-6 text-[11px] font-bold inline-flex items-center justify-center status-not-answered">0</span>
+              <span>Not Answered</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="cntMarked" class="w-6 h-6 text-[11px] font-bold inline-flex items-center justify-center status-marked">0</span>
+              <span>Marked</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="cntNotVisited" class="w-6 h-6 text-[11px] font-bold inline-flex items-center justify-center status-not-visited">0</span>
+              <span>Not Visited</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Palette Subject Header -->
+        <div class="bg-blue-800 text-white px-4 py-2 text-sm font-bold flex items-center justify-between">
+          <span id="paletteSubjectTitle">Physics</span>
+          <span class="text-xs font-normal text-blue-200">Question Palette</span>
+        </div>
+
+        <!-- Palette Grid -->
+        <div id="paletteGrid" class="p-3 grid grid-cols-5 gap-2 overflow-y-auto flex-1 bg-sky-50/40 content-start">
+          <!-- Dynamically populated buttons -->
+        </div>
+
+        <!-- Palette Footer -->
+        <div class="p-3 bg-white border-t border-gray-300 space-y-2">
+          <button onclick="saveProgressAndExit()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300 text-xs font-semibold py-2 rounded">
+            Save Progress & Dashboard
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 4: RESULT OVERVIEW & REVIEW MODE ================= -->
+  <div id="resultView" class="hidden flex-1 flex flex-col bg-gray-100">
+    <header class="bg-blue-900 text-white px-4 py-3 border-b-4 border-amber-400">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold">Test Result Overview & Detailed Review</h1>
+          <p id="resTestName" class="text-xs text-blue-200">Test 1: Quizrr Full Test (QFT)-05</p>
+        </div>
+        <button onclick="showDashboard()" class="bg-white text-blue-900 hover:bg-blue-50 text-xs sm:text-sm font-bold px-4 py-2 rounded shadow">
+          &larr; Back to Dashboard
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white border border-gray-300 rounded-lg p-4 text-center shadow-sm">
+          <div class="text-xs uppercase text-gray-500 font-semibold">Total Score</div>
+          <div id="resTotalScore" class="text-xl font-bold text-blue-800 mt-1">0 / 300</div>
+        </div>
+        <div class="bg-white border border-gray-300 rounded-lg p-4 text-center shadow-sm">
+          <div class="text-xs uppercase text-gray-500 font-semibold">Attempted</div>
+          <div id="resAttempted" class="text-xl font-bold text-gray-900 mt-1">0</div>
+        </div>
+        <div class="bg-white border border-gray-300 rounded-lg p-4 text-center shadow-sm">
+          <div class="text-xs uppercase text-gray-500 font-semibold">Correct</div>
+          <div id="resCorrect" class="text-xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white border border-gray-300 rounded-lg p-4 text-center shadow-sm">
+          <div class="text-xs uppercase text-gray-500 font-semibold">Incorrect</div>
+          <div id="resIncorrect" class="text-xl font-bold text-red-600 mt-1">0</div>
+        </div>
+        <div class="bg-white border border-gray-300 rounded-lg p-4 text-center shadow-sm">
+          <div class="text-xs uppercase text-gray-500 font-semibold">Unattempted</div>
+          <div id="resUnattempted" class="text-xl font-bold text-gray-600 mt-1">0</div>
+        </div>
+        <div class="bg-white border border-gray-300 rounded-lg p-4 text-center shadow-sm">
+          <div class="text-xs uppercase text-gray-500 font-semibold">Accuracy</div>
+          <div id="resAccuracy" class="text-xl font-bold text-purple-700 mt-1">0%</div>
+        </div>
+      </div>
+
+      <!-- Subject-wise Breakdown Table -->
+      <section class="bg-white rounded-lg border border-gray-300 shadow-sm overflow-hidden">
+        <div class="bg-blue-50 border-b border-gray-300 px-5 py-3">
+          <h2 class="text-base font-bold text-blue-900">Subject-wise Breakdown (Physics, Chemistry, Maths)</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-100 text-xs uppercase text-gray-700 border-b border-gray-300">
+              <tr>
+                <th class="px-4 py-3">Subject</th>
+                <th class="px-4 py-3">Score</th>
+                <th class="px-4 py-3">Correct</th>
+                <th class="px-4 py-3">Incorrect</th>
+                <th class="px-4 py-3">Unattempted</th>
+              </tr>
+            </thead>
+            <tbody id="resBreakdownBody" class="divide-y divide-gray-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Question-by-Question Review -->
+      <section class="bg-white rounded-lg border border-gray-300 shadow-sm overflow-hidden">
+        <div class="bg-gray-50 border-b border-gray-300 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-gray-900">Question-by-Question Review</h2>
+            <p class="text-[11px] text-gray-500">Demo/placeholder answer keys are used where official keys are not uploaded yet — you can edit keys in code anytime.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="filterReview('all')" class="rev-filter-btn bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded" data-filter="all">All</button>
+            <button onclick="filterReview('correct')" class="rev-filter-btn bg-gray-200 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded" data-filter="correct">Correct</button>
+            <button onclick="filterReview('incorrect')" class="rev-filter-btn bg-gray-200 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded" data-filter="incorrect">Incorrect</button>
+            <button onclick="filterReview('unattempted')" class="rev-filter-btn bg-gray-200 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded" data-filter="unattempted">Unattempted</button>
+          </div>
+        </div>
+        <div id="reviewQuestionsContainer" class="p-4 space-y-4 max-h-[600px] overflow-y-auto">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Persistent Footer -->
+  <footer class="bg-slate-900 text-slate-300 text-center text-xs py-2.5 px-4 border-t border-slate-700 shrink-0">
+    Created by Raghav
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED TEST DATA: QUIZRR FULL TEST (QFT)-05 (75 QUESTIONS)
+    // Exact Sequence: Physics (Q1-Q25 from Paper Q26-Q50)
+    //                 Chemistry (Q26-Q50 from Paper Q51-Q75)
+    //                 Maths (Q51-Q75 from Paper Q1-Q25)
+    // =========================================================================
+    const QFT_05_QUESTIONS = [
+      // ---------------- PHYSICS MCQ (Paper Q26 - Q45 -> App Q1 - Q20) ----------------
+      { id: 1, orig: 'Q26', subject: 'Physics', type: 'MCQ', text: 'A nucleus at rest splits into two fragments whose radii are in the ratio 3 : 4. The energy Q released appears as their kinetic energy. The kinetic energy of the smaller fragment is', options: ['16Q/25', '64Q/91', '4Q/7', '27Q/91'], answer: 'B' },
+      { id: 2, orig: 'Q27', subject: 'Physics', type: 'MCQ', text: 'The speed of the electron in a certain orbit of Li2+ is the same as in the ground state of hydrogen. For these two orbits, the ratio of frequency of revolution in Li2+ to that in hydrogen is', options: ['1', '3', '1/3', '1/9'], answer: 'B' },
+      { id: 3, orig: 'Q28', subject: 'Physics', type: 'MCQ', text: 'Point charges (-2q, +4q inside; +5q outside) and an infinitely long straight wire of uniform linear charge density λ = √3 q/R passing through a sphere of radius R at perpendicular distance R/2 from centre O. The net electric flux through the spherical surface is', options: ['2q/ε₀', '5q/ε₀', '7q/(2ε₀)', '10q/ε₀'], answer: 'B' },
+      { id: 4, orig: 'Q29', subject: 'Physics', type: 'MCQ', text: 'A coil of 200 turns carries a current of 1 A and the flux linked with each turn is 4×10⁻⁴ Wb. The current is reduced uniformly to zero in 8 ms. The magnitude of the average induced emf is', options: ['20 V', '10 V', '0.05 V', '5 V'], answer: 'B' },
+      { id: 5, orig: 'Q30', subject: 'Physics', type: 'MCQ', text: 'A resistor across a cell of emf 9.0 V dissipates 4.0 W, and the terminal potential difference is 8.0 V. The resistor is replaced by a 4.0 Ω resistor. The heat generated in the internal resistance in 1 minute is', options: ['270 J', '30 J', '540 J', '4.5 J'], answer: 'B' },
+      { id: 6, orig: 'Q31', subject: 'Physics', type: 'MCQ', text: 'A uniform solid sphere of radius R had mass M before a spherical cavity of radius R/3 was cut out. The centre O\' of the cavity is R/2 from the centre O. A point mass m is placed inside the cavity. If the gravitational force on m is GMm/(αR²), then α =', options: ['2', '4', '6', '3'], answer: 'A' },
+      { id: 7, orig: 'Q32', subject: 'Physics', type: 'MCQ', text: 'Water stands 4 m high in a large open tank on the ground. It flows out through a small hole in its side, 1 m above the ground. The angle with the horizontal at which the water strikes the ground is', options: ['45°', '60°', 'tan⁻¹(1/2)', '30°'], answer: 'D' },
+      { id: 8, orig: 'Q33', subject: 'Physics', type: 'MCQ', text: 'A bar magnet of magnetic length L is placed vertically. The poles N, S and point Q form an equilateral triangle, and P on its axis is at distance L from N. If B_P and B_Q are the field magnitudes at P and Q, then B_P / B_Q =', options: ['3/8', '2√3/9', '3/4', '√3/4'], answer: 'B' },
+      { id: 9, orig: 'Q34', subject: 'Physics', type: 'MCQ', text: 'A flexible circular loop of radius 30 cm and resistance 10 Ω is in a uniform magnetic field of 2.0 T normal to its plane. Its radius decreases uniformly at 2.0 cm/s (resistance unchanged). The charge that flows through the loop in the first 5.0 s is', options: ['8π mC', '10π mC', '2π mC', '12π mC'], answer: 'B' },
+      { id: 10, orig: 'Q35', subject: 'Physics', type: 'MCQ', text: 'In a hydraulic lift the smaller piston has area 4 cm² and the larger piston 400 cm². The smaller piston is pushed down by 25 cm. The distance through which the larger piston rises is', options: ['2.5 cm', '25 m', '0.25 mm', '2.5 mm'], answer: 'D' },
+      { id: 11, orig: 'Q36', subject: 'Physics', type: 'MCQ', text: 'Match List-I with List-II:\nA. Microwaves | I. Snakes can detect these waves\nB. Infrared waves | II. Used in medicine to destroy cancer cells\nC. Ultraviolet rays | III. The visible range of many insects extends into this region\nD. Gamma rays | IV. Frequency matched to resonant frequency of water molecules', options: ['A-II, B-I, C-III, D-IV', 'A-IV, B-I, C-III, D-II', 'A-II, B-III, C-I, D-IV', 'A-IV, B-III, C-I, D-II'], answer: 'B' },
+      { id: 12, orig: 'Q37', subject: 'Physics', type: 'MCQ', text: 'A uniform rod of mass M and length L is free to rotate in a horizontal plane about a fixed vertical axis through O (L/6 from one end). A force of constant magnitude F acts at that end perpendicular to the rod. Starting from rest, the time taken to complete the first revolution is', options: ['√(14πML/(15F))', '√(2πML/F)', '√(14πML/(3F))', '√(7πML/(3F))'], answer: 'C' },
+      { id: 13, orig: 'Q38', subject: 'Physics', type: 'MCQ', text: 'Two thin prisms P1 and P2 are combined to give dispersion without deviation. The angle of P1 is 9°. Refractive indices (R, Y, V): P1 (1.51, 1.52, 1.53), P2 (1.76, 1.78, 1.80). The angle between emergent violet and red rays is', options: ['0.18°', '0.42°', '0.06°', '0.24°'], answer: 'D' },
+      { id: 14, orig: 'Q39', subject: 'Physics', type: 'MCQ', text: 'A long solid cylinder of radius R = 1.5 cm has volume charge density ρ = ρ₀(r/R), ρ₀ = 12 μC m⁻³. A thin coaxial cylindrical shell of radius 2R carries uniform surface charge density σ. If the electric field outside the shell is zero, σ =', options: ['+30 nC m⁻²', '-45 nC m⁻²', '-60 nC m⁻²', '-30 nC m⁻²'], answer: 'D' },
+      { id: 15, orig: 'Q40', subject: 'Physics', type: 'MCQ', text: 'Three samples of the same ideal gas, of masses m, 2m and 3m, are kept in containers of the same fixed volume. Which graph correctly shows the variation of pressure P with temperature t (°C) for the three samples? (Refer to QFT-05 Diagram)', options: ['Graph (A)', 'Graph (B)', 'Graph (C)', 'Graph (D)'], answer: 'A' },
+      { id: 16, orig: 'Q41', subject: 'Physics', type: 'MCQ', text: 'Two small loudspeakers S1 and S2, driven by the same oscillator, vibrate in opposite phase. A listener at P is 5.0 m from S1 and 8.4 m from S2. Speed of sound = 340 m/s. Number of frequencies in 220 Hz to 780 Hz for which the listener hears minimum intensity is', options: ['5', '6', '4', '11'], answer: 'B' },
+      { id: 17, orig: 'Q42', subject: 'Physics', type: 'MCQ', text: 'Assertion (A): The internal energy of a system is an intensive variable.\nReason (R): The internal energy of an ideal gas depends only on its temperature.', options: ['Both true, R is the correct explanation of A', 'Both true, R is NOT the correct explanation of A', 'A true, R false', 'A false, R true'], answer: 'D' },
+      { id: 18, orig: 'Q43', subject: 'Physics', type: 'MCQ', text: 'Statement I: If two planets have masses in ratio 2 : 1 and surface accelerations due to gravity in ratio 8 : 1, the periods of satellites revolving close to their surfaces are in ratio 1 : 4.\nStatement II: If two planets have the same surface acceleration due to gravity, satellites revolving close to their surfaces have the same time period.', options: ['Both I and II true', 'Both I and II false', 'I true, II false', 'I false, II true'], answer: 'C' },
+      { id: 19, orig: 'Q44', subject: 'Physics', type: 'MCQ', text: 'Identify the correct truth table for the logic circuit shown in QFT-05 Page 2 (Q44 Diagram).', options: ['Table (A)', 'Table (B)', 'Table (C)', 'Table (D)'], answer: 'A' },
+      { id: 20, orig: 'Q45', subject: 'Physics', type: 'MCQ', text: 'In free space, point charges +4 μC and -4 μC are fixed at (0,0,3) m and (0,0,-3) m. A particle of mass 1 g and charge +2 μC is released from rest at (0,0,1) m. Its speed when it reaches the origin is [1/(4πε₀) = 9×10⁹ N m² C⁻²]', options: ['6√3 m/s', '6√2 m/s', '3√2 m/s', '6 m/s'], answer: 'C' },
+
+      // ---------------- PHYSICS NUMERICAL (Paper Q46 - Q50 -> App Q21 - Q25) ----------------
+      { id: 21, orig: 'Q46', subject: 'Physics', type: 'Numerical', text: 'The speed of light in the material of a thin concave-convex lens is 1.8×10⁸ m/s. The radii of curvature of its convex and concave surfaces are 10 cm and 40 cm. The power of the lens is ___ D. (c = 3×10⁸ m/s)', answer: '5' },
+      { id: 22, orig: 'Q47', subject: 'Physics', type: 'Numerical', text: 'A river 1 km wide flows at 2 km/h. A swimmer crosses it swimming upstream at an angle θ with the bank, cosθ = 5/13, and reaches the opposite bank 0.25 km upstream of the point directly opposite the start. The speed of the swimmer in still water is ___ km/h.', answer: '6' },
+      { id: 23, orig: 'Q48', subject: 'Physics', type: 'Numerical', text: 'The height of a liquid column is measured as 10.0 cm with a scale of least count 0.1 cm. The density of the liquid is (2.00 ± 0.04) g cm⁻³. Taking g as exact, the maximum percentage error in the pressure due to the liquid column is ___.', answer: '3' },
+      { id: 24, orig: 'Q49', subject: 'Physics', type: 'Numerical', text: 'A horizontal conducting rod (30 cm) is pulled at a constant speed of 5 m/s up two parallel rails inclined at 37° to the horizontal in a uniform vertical magnetic field of 0.5 T. Resistor = 3 Ω. Neglecting other resistances, the current through the resistor is ___ mA. (sin 37° = 0.6)', answer: '200' },
+      { id: 25, orig: 'Q50', subject: 'Physics', type: 'Numerical', text: 'A uniform wire is bent into a circular ring of one turn; its moment of inertia about the axis through its centre perpendicular to its plane is I1. The same wire bent into a coil of 3 turns has moment of inertia I2 about the same axis. The ratio I1/I2 is ___.', answer: '9' },
+
+      // ---------------- CHEMISTRY MCQ (Paper Q51 - Q70 -> App Q26 - Q45) ----------------
+      { id: 26, orig: 'Q51', subject: 'Chemistry', type: 'MCQ', text: 'Orders of basic strength of aromatic amines in aqueous medium:\nA. p-Methoxyaniline > Aniline > m-Methoxyaniline\nB. Aniline > m-Chloroaniline > m-Methoxyaniline\nC. p-Methylaniline > p-Methoxyaniline > Aniline\nD. Aniline > m-Nitroaniline > p-Nitroaniline\nE. Aniline > p-Chloroaniline > m-Chloroaniline\nThe number of correct orders is', options: ['2', '4', '3', '1'], answer: 'C' },
+      { id: 27, orig: 'Q52', subject: 'Chemistry', type: 'MCQ', text: 'Match List-I (Deficiency disease) with List-II (Vitamin):\nA. Osteomalacia | I. Vitamin E\nB. Increased fragility of RBCs | II. Vitamin B12\nC. Increased blood clotting time | III. Vitamin D\nD. Pernicious anaemia | IV. Vitamin K', options: ['A-II, B-IV, C-I, D-III', 'A-II, B-I, C-IV, D-III', 'A-III, B-I, C-IV, D-II', 'A-III, B-IV, C-I, D-II'], answer: 'C' },
+      { id: 28, orig: 'Q53', subject: 'Chemistry', type: 'MCQ', text: 'The correct statements are:\nA. One mole of CrCl3·4NH3 gives one mole of AgCl with excess AgNO3; coordination number of Cr is 6.\nB. Coordination polyhedron of [Ag(NH3)2]+ is linear.\nC. Coordination polyhedron of [Ni(CO)4] is square planar.\nD. Coordination number of Co in [Co(en)3]³+ is 3.\nE. Coordination number of Co in [Co(EDTA)]⁻ is 6.', options: ['A, B and E only', 'A, B and D only', 'C, D and E only', 'A, C and E only'], answer: 'A' },
+      { id: 29, orig: 'Q54', subject: 'Chemistry', type: 'MCQ', text: 'Statement I: Ethenylcyclobutane reacts with HBr to give a tertiary bromide having a five-membered ring and no chiral carbon as the major product.\nStatement II: During the reaction of 2-methylbut-2-ene with bromine water, water attacks the intermediate bromonium ion at the less substituted carbon.', options: ['Both I and II true', 'Both I and II false', 'I true, II false', 'I false, II true'], answer: 'C' },
+      { id: 30, orig: 'Q55', subject: 'Chemistry', type: 'MCQ', text: 'The major product formed in the reaction sequence: (i) NaI (1 equiv.), acetone; (ii) NaCN, DMSO (Refer to QFT-05 Diagram Q55).', options: ['Product (A)', 'Product (B)', 'Product (C)', 'Product (D)'], answer: 'B' },
+      { id: 31, orig: 'Q56', subject: 'Chemistry', type: 'MCQ', text: 'Among B2, O2⁻, B2²⁻ and N2⁺, the bond order and the nature of bonds in the only diamagnetic species are', options: ['2 (two π bonds only)', '1 (one π bond only)', '2 (one σ and one π bond)', '1 (one σ bond only)'], answer: 'C' },
+      { id: 32, orig: 'Q57', subject: 'Chemistry', type: 'MCQ', text: 'Match List-I (Reaction) with List-II (Spontaneity):\nA. N2(g) + 3H2(g) → 2NH3(g) | I. Spontaneous at all temperatures\nB. CaCO3(s) → CaO(s) + CO2(g) | II. Non-spontaneous at all temperatures\nC. 2H2O2(l) → 2H2O(l) + O2(g) | III. Spontaneous only at low temperature\nD. 3O2(g) → 2O3(g) | IV. Spontaneous only at high temperature', options: ['A-III, B-IV, C-II, D-I', 'A-II, B-I, C-IV, D-III', 'A-IV, B-III, C-I, D-II', 'A-III, B-IV, C-I, D-II'], answer: 'D' },
+      { id: 33, orig: 'Q58', subject: 'Chemistry', type: 'MCQ', text: 'The total number of stereoisomers for the complex [Co(NH3)2(H2O)2Cl2]⁺ is', options: ['8', '5', '6', '4'], answer: 'C' },
+      { id: 34, orig: 'Q59', subject: 'Chemistry', type: 'MCQ', text: 'Statement I: The correct order of electronegativity is Cl > O > Br > C.\nStatement II: The electronegativity of aluminium is higher than that of gallium.', options: ['Both I and II true', 'Both I and II false', 'I true, II false', 'I false, II true'], answer: 'B' },
+      { id: 35, orig: 'Q60', subject: 'Chemistry', type: 'MCQ', text: 'For the reaction sequence shown (p-chloroaniline → A → B → C), the molar mass of the major product C (g/mol) is (C=12, H=1, O=16, Cl=35.5, Br=80)', options: ['201', '126.5', '223', '156.5'], answer: 'D' },
+      { id: 36, orig: 'Q61', subject: 'Chemistry', type: 'MCQ', text: 'Identify the products B and C in the reaction sequence: alcohol + Conc. H2SO4/Δ → A; (i) O3, (ii) Zn/H2O → B + C (Refer to QFT-05 Diagram Q61).', options: ['B = CH3COCH3, C = CH3CHO', 'B = CH3COCH3, C = CH3CH2CHO', 'B = CH3COCH3, C = HCHO', 'B = CH3CHO, C = CH3COCH2CH3'], answer: 'A' },
+      { id: 37, orig: 'Q62', subject: 'Chemistry', type: 'MCQ', text: 'Match List-I (Molecule) with List-II (Electrons around central atom):\nA. PF5 | I. 7\nB. BF3 | II. 10\nC. SF6 | III. 12\nD. NO2 | IV. 6', options: ['A-III, B-IV, C-II, D-I', 'A-II, B-I, C-III, D-IV', 'A-III, B-I, C-II, D-IV', 'A-II, B-IV, C-III, D-I'], answer: 'D' },
+      { id: 38, orig: 'Q63', subject: 'Chemistry', type: 'MCQ', text: 'For a reversible reaction:\nA. Activation energy decreases as T rises.\nB. Rise in T increases rate constant of endothermic direction by a larger factor than exothermic.\nC. Plots of ln k vs 1/T for forward and reverse are parallel.\nD. Equilibrium constant K increases with T when Ea(forward) > Ea(reverse).\nThe correct statements are', options: ['A and D only', 'B and C only', 'B and D only', 'A and C only'], answer: 'C' },
+      { id: 39, orig: 'Q64', subject: 'Chemistry', type: 'MCQ', text: 'Statement I: A mixture of aniline, phenol and nitrobenzene in ether is shaken with dilute HCl and aqueous layer removed; then shaken with aqueous NaOH. The ether layer finally contains only nitrobenzene.\nStatement II: The aromatic product obtained by air oxidation of cumene followed by dilute acid can be separated from cumene using aqueous NaHCO3.', options: ['Both I and II true', 'I true, II false', 'Both I and II false', 'I false, II true'], answer: 'B' },
+      { id: 40, orig: 'Q65', subject: 'Chemistry', type: 'MCQ', text: 'Benzene is completely hydrogenated over nickel to cyclohexane. If 3.50 L of H2 at STP is used up, the mass of cyclohexane formed is (C=12, H=1; molar volume at STP = 22.7 L/mol)', options: ['4.32 g', '12.95 g', '4.01 g', '2.16 g'], answer: 'A' },
+      { id: 41, orig: 'Q66', subject: 'Chemistry', type: 'MCQ', text: 'For the compounds I–IV shown in QFT-05 Q66, the correct decreasing order of reactivity towards replacement of Cl by OH with aqueous NaOH is', options: ['IV > III > II > I', 'III > IV > I > II', 'III > IV > II > I', 'III > II > IV > I'], answer: 'C' },
+      { id: 42, orig: 'Q67', subject: 'Chemistry', type: 'MCQ', text: 'Comparing oxygen with sulphur:\nA. Oxygen has a less negative electron gain enthalpy than sulphur.\nB. Strong hydrogen bonding is present in H2O but not in H2S.\nC. The O–O single bond is stronger than the S–S single bond.\nD. The H–O–H bond angle in H2O is smaller than the H–S–H bond angle in H2S.', options: ['A and C only', 'C and D only', 'B and D only', 'A and B only'], answer: 'D' },
+      { id: 43, orig: 'Q68', subject: 'Chemistry', type: 'MCQ', text: 'Statement I: The energy of an electron in a 2p orbital of He⁺ equals that of an electron in the 1s orbital of a hydrogen atom.\nStatement II: In a hydrogen atom, the 4s, 4p, 4d and 4f orbitals together make 16 orbitals of equal energy.', options: ['Both I and II true', 'Both I and II false', 'I true, II false', 'I false, II true'], answer: 'A' },
+      { id: 44, orig: 'Q69', subject: 'Chemistry', type: 'MCQ', text: '58.0 g of Na2SO4·10H2O is dissolved in 87.5 g of water at 300 K (complete dissociation). The vapour pressure of the solution is (M(Na2SO4·10H2O)=322, M(H2O)=18 g/mol; p° of water at 300 K = 26.78 mm Hg)', options: ['24.1 mm Hg', '24.8 mm Hg', '26.1 mm Hg', '25.4 mm Hg'], answer: 'A' },
+      { id: 45, orig: 'Q70', subject: 'Chemistry', type: 'MCQ', text: 'Compounds (I) and (II) react with Br2 in CH3COOH to give a monobromo derivative. A. Major product from (I) has Br at position a. B. Major product from (II) has Br at position d. C. (I) is more reactive than toluene towards electrophilic substitution. D. (II) is less reactive than chlorobenzene towards electrophilic substitution.', options: ['A and D only', 'B and D only', 'B and C only', 'A and C only'], answer: 'D' },
+
+      // ---------------- CHEMISTRY NUMERICAL (Paper Q71 - Q75 -> App Q46 - Q50) ----------------
+      { id: 46, orig: 'Q71', subject: 'Chemistry', type: 'Numerical', text: 'A 5.0 L closed vessel initially holds 2.0 mol graphite and 4.0 mol H2(g). Heated at constant temperature, 6.0 g of graphite remains at equilibrium for C(s) + 2H2(g) ⇌ CH4(g). The equilibrium constant Kc is ___ ×10⁻¹. (M(C) = 12 g/mol)', answer: '75' },
+      { id: 47, orig: 'Q72', subject: 'Chemistry', type: 'Numerical', text: 'At 298 K, a dilute aqueous solution of Al2(SO4)3 has resistance 600 Ω in a conductivity cell with electrodes of area 2.0 cm² placed 1.71 cm apart. The mass of Al2(SO4)3 in 1 L of solution is ___ mg. (λ°(Al³⁺)=187.5, λ°(SO4²⁻)=160 S cm² mol⁻¹; M=342 g/mol)', answer: '570' },
+      { id: 48, orig: 'Q73', subject: 'Chemistry', type: 'Numerical', text: '2-Methylcyclohexanone on heating with excess benzaldehyde in dilute aqueous NaOH gives X as the major product. The total number of sp³ hybridised carbon atoms in X is ___.', answer: '3' },
+      { id: 49, orig: 'Q74', subject: 'Chemistry', type: 'Numerical', text: 'Gaseous ammonia decomposes on a hot platinum surface in a closed vessel at constant temperature: 2NH3(g) → N2(g) + 3H2(g). The reaction is zero order. If initial pressure of NH3 is 500 torr and rate constant for disappearance of NH3 is 1.5 torr s⁻¹, the total pressure after 120 s is ___ torr.', answer: '680' },
+      { id: 50, orig: 'Q75', subject: 'Chemistry', type: 'Numerical', text: '30 mmol of AgNO3 and 10 mmol of CaCl2 are dissolved in water and made up to 200 mL at 300 K. The osmotic pressure of the resulting solution is ___ ×10⁻¹ bar (nearest integer). (R = 0.083 L bar K⁻¹ mol⁻¹)', answer: '75' },
+
+      // ---------------- MATHS MCQ (Paper Q1 - Q20 -> App Q51 - Q70) ----------------
+      { id: 51, orig: 'Q1', subject: 'Maths', type: 'MCQ', text: 'The number of four-digit numbers, all of whose digits are odd, such that the sum of their digits is 20, is', options: ['85', '25', '68', '165'], answer: 'C' },
+      { id: 52, orig: 'Q2', subject: 'Maths', type: 'MCQ', text: 'The coefficient of x⁵ in the expansion of (1 + x - x²)⁷ - (1 - x - x²)⁷ is', options: ['-70', '0', '252', '-28'], answer: 'C' },
+      { id: 53, orig: 'Q3', subject: 'Maths', type: 'MCQ', text: 'In triangle OAB, C divides AB internally in the ratio 2 : 1 and D is the midpoint of OA. If lines OC and BD meet at P such that OP = α OA + β OB, then 4(α + β) =', options: ['3', '2', '4', '5'], answer: 'A' },
+      { id: 54, orig: 'Q4', subject: 'Maths', type: 'MCQ', text: 'For the hyperbola x²/a² - y²/b² = 1 whose conjugate axis has length 4√3 and whose directrices are x = ±1, a latus rectum subtends an angle α at the centre. Then cos α =', options: ['-5/13', '12/13', '-12/13', '5/13'], answer: 'A' },
+      { id: 55, orig: 'Q5', subject: 'Maths', type: 'MCQ', text: 'Lines L1: (x-4)/1 = (y-2)/1 = (z-5)/1 and L2: (x-3)/2 = y/1 = (z-3)/1 intersect at T. Let A(α,β,γ), β < 0, be such that TA is perpendicular to both L1 and L2 and |TA| = √2. The line through A parallel to L1 meets the zx-plane at B. The distance of B from the origin is', options: ['5√2', '√2', '√34', '√65'], answer: 'C' },
+      { id: 56, orig: 'Q6', subject: 'Maths', type: 'MCQ', text: 'A chord PQ of the parabola y² = 8x passes through (10, 0). If the ordinates of P and Q are y1 and y2 and y1² + y2² = 208, the absolute value of the slope of PQ is', options: ['2/√11', '2/√23', '1/√2', '2/√3'], answer: 'C' },
+      { id: 57, orig: 'Q7', subject: 'Maths', type: 'MCQ', text: 'The number of relations on {1, 2, 3} which are symmetric and transitive but not reflexive is', options: ['5', '15', '9', '10'], answer: 'D' },
+      { id: 58, orig: 'Q8', subject: 'Maths', type: 'MCQ', text: 'Let f: R → R be differentiable with f(x+y) = f(x) + f(y) + 2xy - 1 for all x, y, and f\'(0) = 3. If f(x) = kx has equal roots, the sum of all possible values of k is', options: ['10', '5', '6', '4'], answer: 'C' },
+      { id: 59, orig: 'Q9', subject: 'Maths', type: 'MCQ', text: 'Let ∫(1/3 to 3) [x + 1/x] dx = p + q√5, with p, q rational and [t] the greatest integer function. Then p + q =', options: ['19/3', '9', '7', '5'], answer: 'B' },
+      { id: 60, orig: 'Q10', subject: 'Maths', type: 'MCQ', text: 'Let R = {(x,y) : x² - 4x - 5 ≤ y ≤ 6 - |x-1| - |x-3|}. The area of R is', options: ['36', '52', '48', '20'], answer: 'C' },
+      { id: 61, orig: 'Q11', subject: 'Maths', type: 'MCQ', text: 'Let y = y(x) solve x dy/dx = y(2 + 3x³), x > 0, y(1) = e. Then ∫(1 to 2) y(x) dx =', options: ['(e⁸ - e²)/3', '(e⁸ - e)/3', '(e⁶ - e)/3', 'e⁸ - e'], answer: 'B' },
+      { id: 62, orig: 'Q12', subject: 'Maths', type: 'MCQ', text: 'Let z, w be non-zero complex numbers, arg(·) ∈ (-π, π].\nStatement I: If |z+w| = |z-w| and |z| = 2|w|, then z² + 4w² = 0.\nStatement II: If |z| = |w| and arg(z) - arg(w) = 2π/3, then |(z+w)/(z-w)| = √3.', options: ['Both I and II correct', 'Both I and II incorrect', 'I correct, II incorrect', 'I incorrect, II correct'], answer: 'C' },
+      { id: 63, orig: 'Q13', subject: 'Maths', type: 'MCQ', text: 'A factory has machines M1 and M2. P(M1 out) = 0.4, P(at least one out) = 0.6, P(M2 out | M1 out) = 0.25. The probability that exactly one machine is out of service is', options: ['0.5', '0.4', '0.35', '0.7'], answer: 'A' },
+      { id: 64, orig: 'Q14', subject: 'Maths', type: 'MCQ', text: 'The graph of y = x² + px + q, q > 0, passes through (3, 5) and meets the x-axis at A and B with AB = 2√5. Then p + q =', options: ['8 - 4√10', '-6 - 2√10', '8 + 4√10', '14 + 6√10'], answer: 'A' },
+      { id: 65, orig: 'Q15', subject: 'Maths', type: 'MCQ', text: 'An A.P. a1, a2, ..., an has an odd number of terms and common difference 3. If Σ(i=1 to n) ai = 375 and Σ(i=1 to (n-1)/2) a2i = 175, then a1 =', options: ['46', '25', '15', '4'], answer: 'D' },
+      { id: 66, orig: 'Q16', subject: 'Maths', type: 'MCQ', text: 'A fair die is rolled twice, giving a and b. The probability that a, b and 10 - a are distinct and form a G.P. is', options: ['5/36', '1/18', '1/9', '1/12'], answer: 'B' },
+      { id: 67, orig: 'Q17', subject: 'Maths', type: 'MCQ', text: 'P(2+5cosθ, 3+5sinθ) and Q(2+5cosφ, 3+5sinφ) lie on x² + y² - 4x - 6y - 12 = 0 with φ - θ = π/2. If α and β are distances of P and Q from the x-axis, the maximum value of α² + β² is', options: ['43 + 30√2', '73', '68 + 30√2', '43 + 15√2'], answer: 'A' },
+      { id: 68, orig: 'Q18', subject: 'Maths', type: 'MCQ', text: 'A and B are 2×2 real matrices with A + B = AB. If A + B = [[1, -1], [1, 1]], the sum of all entries of (BA)⁷ is', options: ['-16', '16', '-8', '32'], answer: 'B' },
+      { id: 69, orig: 'Q19', subject: 'Maths', type: 'MCQ', text: 'If the mirror image of the line M: (x+1)/2 = (y-2)/3 = (z-6)/1 in the line L: (x+1)/2 = (y-2)/2 = (z-6)/(-1) passes through (a, b, 0), then a + b =', options: ['25', '-2', '-11', '7'], answer: 'C' },
+      { id: 70, orig: 'Q20', subject: 'Maths', type: 'MCQ', text: 'Let y = y(x) solve dy/dx + 2 tan y = e⁻ˣ sec y, y(0) = 0. The maximum value of y(x) for x > 0 is', options: ['sin⁻¹(1/e)', 'sin⁻¹(1/8)', 'sin⁻¹(1/(2e))', 'sin⁻¹(1/4)'], answer: 'B' },
+
+      // ---------------- MATHS NUMERICAL (Paper Q21 - Q25 -> App Q71 - Q75) ----------------
+      { id: 71, orig: 'Q21', subject: 'Maths', type: 'Numerical', text: 'Let α, β ∈ (0, π/2) satisfy cos(α - β) = 3 cos(α + β) and sin α sin β = 1/4. Then 4(tan α + tan β)² = ___.', answer: '12' },
+      { id: 72, orig: 'Q22', subject: 'Maths', type: 'Numerical', text: 'Let S be the set of all critical points of f(x) = (x² - 8)e^(-|x-1|). The sum of the squares of all elements of S is ___.', answer: '18' },
+      { id: 73, orig: 'Q23', subject: 'Maths', type: 'Numerical', text: 'Let A = [[1,1],[1,2]], B = [[1,0],[1,1]], C = [[k+1, 1],[7, k]], k ∈ R. If X is a 2×2 matrix with AXB = C and trace of X equal to 4, then |X + I| = ___.', answer: '10' },
+      { id: 74, orig: 'Q24', subject: 'Maths', type: 'Numerical', text: 'If ∫(0 to π/4) sin2x (2sinx + cosx)² / [cos²x (sinx + cosx)⁴] dx = α + β log_e 2, α, β ∈ Q, then 6(α + β) = ___.', answer: '7' },
+      { id: 75, orig: 'Q25', subject: 'Maths', type: 'Numerical', text: 'If Σ(k=1 to 4) sin⁻¹(sin k) = aπ + b and cos⁻¹(cos 4) = cπ + d, where a, b, c, d are integers, then |b - d| = ___.', answer: '10' }
+    ];
+
+    // =========================================================================
+    // 2. STATE & STORAGE HELPERS
+    // =========================================================================
+    const STORAGE_USERS = 'jee_cbt_users_v1';
+    const STORAGE_SESSION = 'jee_cbt_session_v1';
+    const STORAGE_TESTS = 'jee_cbt_tests_v1';
+    const STORAGE_PROGRESS_PREFIX = 'jee_cbt_progress_';
+    const STORAGE_RESULTS_PREFIX = 'jee_cbt_results_';
+
+    let currentUser = null;
+    let activeTest = null;
+    let currentSubject = 'Physics';
+    let currentQuestionIndex = 0; // 0..74
+    let responses = {}; // { [qId]: { answer: 'A'|'12'|'', status: 'not-visited'|'not-answered'|'answered'|'marked'|'answered-marked' } }
+    let remainingSeconds = 10800; // 3 hours
+    let timerInterval = null;
+    let currentReviewResult = null;
+    let confirmCallback = null;
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(STORAGE_USERS) || '{}');
+    }
+    function saveUsers(users) {
+      localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    }
+    function getTests() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_TESTS) || 'null');
+      if (saved && Array.isArray(saved) && saved.length > 0) return saved;
+      const defaultTests = [
+        {
+          id: 'qft-05',
+          title: 'Test 1: Quizrr Full Test (QFT)-05',
+          description: 'Full Syllabus Mock Test • 75 Questions (Physics, Chemistry, Maths)',
+          durationMinutes: 180,
+          questions: QFT_05_QUESTIONS
+        }
+      ];
+      localStorage.setItem(STORAGE_TESTS, JSON.stringify(defaultTests));
+      return defaultTests;
+    }
+    function saveTests(tests) {
+      localStorage.setItem(STORAGE_TESTS, JSON.stringify(tests));
+    }
+
+    // Toast notification
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    // Custom confirm modal
+    function showConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    document.getElementById('confirmCancelBtn').onclick = () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    };
+    document.getElementById('confirmOkBtn').onclick = () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    };
+
+    // =========================================================================
+    // 3. AUTHENTICATION FLOW
+    // =========================================================================
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+      document.getElementById('tabLoginBtn').className = isLogin
+        ? 'flex-1 py-3 text-sm font-semibold text-blue-800 border-b-2 border-blue-800 bg-white'
+        : 'flex-1 py-3 text-sm font-semibold text-gray-500 hover:text-gray-800';
+      document.getElementById('tabRegisterBtn').className = !isLogin
+        ? 'flex-1 py-3 text-sm font-semibold text-blue-800 border-b-2 border-blue-800 bg-white'
+        : 'flex-1 py-3 text-sm font-semibold text-gray-500 hover:text-gray-800';
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const roll = document.getElementById('regRoll').value.trim();
+      const pass = document.getElementById('regPass').value;
+      if (!name || !roll || !pass) return;
+      const users = getUsers();
+      if (users[roll]) {
+        showToast('Roll Number already exists. Please Login.');
+        switchAuthTab('login');
+        return;
+      }
+      users[roll] = { name, roll, pass };
+      saveUsers(users);
+      currentUser = { name, roll };
+      localStorage.setItem(STORAGE_SESSION, JSON.stringify(currentUser));
+      showToast('Account created! Welcome, ' + name);
+      showDashboard();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const roll = document.getElementById('loginRoll').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const users = getUsers();
+      const user = users[roll];
+      if (!user || user.pass !== pass) {
+        showToast('Invalid Roll Number or Password.');
+        return;
+      }
+      currentUser = { name: user.name, roll: user.roll };
+      localStorage.setItem(STORAGE_SESSION, JSON.stringify(currentUser));
+      showDashboard();
+    }
+
+    function logout() {
+      stopTimer();
+      localStorage.removeItem(STORAGE_SESSION);
+      currentUser = null;
+      showView('authView');
+    }
+
+    // =========================================================================
+    // 4. VIEW SWITCHING & DASHBOARD
+    // =========================================================================
+    function showView(id) {
+      ['authView', 'dashboardView', 'testView', 'resultView'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+    }
+
+    function showDashboard() {
+      stopTimer();
+      showView('dashboardView');
+      document.getElementById('dashUserName').textContent = currentUser.name;
+      document.getElementById('dashUserRoll').textContent = 'Roll No: ' + currentUser.roll;
+
+      // Render Active Tests
+      const tests = getTests();
+      const grid = document.getElementById('testsGrid');
+      grid.innerHTML = '';
+      tests.forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'border border-gray-300 rounded-lg p-4 bg-white flex flex-col justify-between shadow-sm hover:border-blue-500 transition';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Active</span>
+              <span class="text-xs text-gray-500 font-medium">${t.durationMinutes || 180} mins</span>
+            </div>
+            <h3 class="font-bold text-gray-900 text-sm sm:text-base">${t.title}</h3>
+            <p class="text-xs text-gray-600 mt-1">${t.description || (t.questions.length + ' Questions')}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-gray-100">
+            <button onclick="startNewTest('${t.id}')" class="w-full bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold py-2 rounded shadow">
+              Start Mock Test
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // Add placeholder slot card
+      const slot = document.createElement('div');
+      slot.className = 'border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50 flex flex-col items-center justify-center text-center';
+      slot.innerHTML = `
+        <div class="text-sm font-semibold text-gray-700">More Tests Slot (Test 2, Test 3...)</div>
+        <p class="text-xs text-gray-500 mt-1 mb-3">Upload new question photos in chat or import JSON directly.</p>
+        <button onclick="openImportModal()" class="text-xs font-semibold text-blue-700 hover:underline">+ Add / Import New Test</button>
+      `;
+      grid.appendChild(slot);
+
+      // Check Saved Progress
+      const savedProg = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_PREFIX + currentUser.roll) || 'null');
+      const banner = document.getElementById('resumeBanner');
+      if (savedProg && savedProg.testId) {
+        banner.classList.remove('hidden');
+        document.getElementById('resumeText').textContent = `${savedProg.testTitle} • Time remaining: ${formatTime(savedProg.remainingSeconds)}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Render Saved Score Reports
+      renderReportsTable();
+    }
+
+    function renderReportsTable() {
+      const results = JSON.parse(localStorage.getItem(STORAGE_RESULTS_PREFIX + currentUser.roll) || '[]');
+      const tbody = document.getElementById('reportsTableBody');
+      if (results.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-gray-500 text-sm">No submitted tests yet. Start a mock test to generate your score report.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = results.map((r, idx) => `
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 text-xs text-gray-600">${r.date}</td>
+          <td class="px-4 py-3 font-semibold text-gray-900 text-xs sm:text-sm">${r.testTitle}</td>
+          <td class="px-4 py-3 font-bold text-blue-800">${r.totalScore} / ${r.maxScore}</td>
+          <td class="px-4 py-3">${r.breakdown.Physics.score}</td>
+          <td class="px-4 py-3">${r.breakdown.Chemistry.score}</td>
+          <td class="px-4 py-3">${r.breakdown.Maths.score}</td>
+          <td class="px-4 py-3 font-medium text-purple-700">${r.accuracy}%</td>
+          <td class="px-4 py-3 text-right">
+            <button onclick="openResultOverview(${idx})" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded">Overview / Review</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Import Modal
+    function openImportModal() {
+      document.getElementById('importTestModal').classList.remove('hidden');
+    }
+    function closeImportModal() {
+      document.getElementById('importTestModal').classList.add('hidden');
+    }
+    function importNewTest() {
+      const title = document.getElementById('newTestTitle').value.trim();
+      const raw = document.getElementById('newTestJson').value.trim();
+      if (!title || !raw) {
+        showToast('Please enter both test title and JSON questions.');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Invalid array');
+        const tests = getTests();
+        const normalized = parsed.map((q, i) => ({
+          id: i + 1,
+          orig: q.orig || 'Q' + (i + 1),
+          subject: q.subject || 'Physics',
+          type: q.type || 'MCQ',
+          text: q.text || 'Question text',
+          options: q.options || ['Option A', 'Option B', 'Option C', 'Option D'],
+          answer: String(q.answer || 'A')
+        }));
+        tests.push({
+          id: 'custom-' + Date.now(),
+          title,
+          description: `Custom Imported Test • ${normalized.length} Questions`,
+          durationMinutes: 180,
+          questions: normalized
+        });
+        saveTests(tests);
+        closeImportModal();
+        showToast('New test added to Dashboard!');
+        showDashboard();
+      } catch (err) {
+        showToast('Invalid JSON format. Please check and try again.');
+      }
+    }
+
+    // =========================================================================
+    // 5. TEST ENGINE (NTA STYLE)
+    // =========================================================================
+    function startNewTest(testId) {
+      const tests = getTests();
+      const found = tests.find(t => t.id === testId);
+      if (!found) return;
+      activeTest = found;
+      responses = {};
+      activeTest.questions.forEach(q => {
+        responses[q.id] = { answer: '', status: 'not-visited' };
+      });
+      remainingSeconds = (activeTest.durationMinutes || 180) * 60;
+      currentSubject = 'Physics';
+      currentQuestionIndex = 0;
+      launchTestUI();
+    }
+
+    function resumeSavedTest() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_PREFIX + currentUser.roll) || 'null');
+      if (!saved) return;
+      const tests = getTests();
+      activeTest = tests.find(t => t.id === saved.testId) || tests[0];
+      responses = saved.responses || {};
+      remainingSeconds = saved.remainingSeconds || 10800;
+      currentSubject = saved.currentSubject || 'Physics';
+      currentQuestionIndex = saved.currentQuestionIndex || 0;
+      launchTestUI();
+    }
+
+    function discardSavedTest() {
+      localStorage.removeItem(STORAGE_PROGRESS_PREFIX + currentUser.roll);
+      showDashboard();
+    }
+
+    function launchTestUI() {
+      showView('testView');
+      document.getElementById('examHeaderTitle').textContent = 'JEE Main CBT Mock Test Platform - ' + activeTest.title;
+      document.getElementById('examUserName').textContent = currentUser.name;
+      document.getElementById('examUserRoll').textContent = 'Roll No: ' + currentUser.roll;
+      markQuestionVisited(activeTest.questions[currentQuestionIndex].id);
+      renderSubjectTabs();
+      renderQuestion();
+      renderPalette();
+      startTimer();
+    }
+
+    function formatTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      document.getElementById('examTimer').textContent = formatTime(remainingSeconds);
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        document.getElementById('examTimer').textContent = formatTime(remainingSeconds);
+        if (remainingSeconds <= 0) {
+          stopTimer();
+          showToast('Time is up! Submitting test automatically...');
+          submitTest();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function markQuestionVisited(qId) {
+      if (responses[qId] && responses[qId].status === 'not-visited') {
+        responses[qId].status = 'not-answered';
+      }
+    }
+
+    function switchSubject(subj) {
+      currentSubject = subj;
+      const firstIdx = activeTest.questions.findIndex(q => q.subject === subj);
+      if (firstIdx !== -1) {
+        currentQuestionIndex = firstIdx;
+        markQuestionVisited(activeTest.questions[currentQuestionIndex].id);
+      }
+      renderSubjectTabs();
+      renderQuestion();
+      renderPalette();
+    }
+
+    function renderSubjectTabs() {
+      ['Physics', 'Chemistry', 'Maths'].forEach(s => {
+        const btn = document.getElementById('subTab' + s);
+        if (s === currentSubject) {
+          btn.className = 'px-4 py-1.5 text-sm font-bold rounded-t border border-blue-800 bg-blue-700 text-white';
+        } else {
+          btn.className = 'px-4 py-1.5 text-sm font-bold rounded-t border border-gray-300 bg-white text-gray-700 hover:bg-blue-50';
+        }
+      });
+      document.getElementById('paletteSubjectTitle').textContent = currentSubject;
+    }
+
+    function renderQuestion() {
+      const q = activeTest.questions[currentQuestionIndex];
+      const resp = responses[q.id] || { answer: '', status: 'not-visited' };
+      document.getElementById('qNumberBadge').textContent = `Question ${q.id}`;
+      document.getElementById('qOrigBadge').textContent = `Paper ${q.orig}`;
+      document.getElementById('qTypeBadge').textContent = q.type === 'MCQ' ? 'MCQ (+4, -1)' : 'Numerical (+4, 0)';
+      document.getElementById('qTypeBadge').className = q.type === 'MCQ'
+        ? 'text-xs font-bold px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-300'
+        : 'text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300';
+
+      document.getElementById('qText').textContent = q.text;
+      const area = document.getElementById('qInputArea');
+
+      if (q.type === 'MCQ') {
+        const letters = ['A', 'B', 'C', 'D'];
+        area.innerHTML = q.options.map((opt, idx) => {
+          const letter = letters[idx];
+          const checked = resp.answer === letter ? 'checked' : '';
+          const activeClass = resp.answer === letter ? 'border-blue-600 bg-blue-50' : 'border-gray-300 bg-white hover:bg-gray-50';
+          return `
+            <label class="flex items-start gap-3 p-3 border rounded cursor-pointer transition ${activeClass}">
+              <input type="radio" name="mcqOpt" value="${letter}" ${checked} onchange="setTempAnswer('${letter}')" class="mt-1 accent-blue-700" />
+              <span class="text-sm text-gray-900"><strong>(${letter})</strong> ${opt}</span>
+            </label>
+          `;
+        }).join('');
+      } else {
+        area.innerHTML = `
+          <div class="bg-gray-50 border border-gray-300 rounded-lg p-4">
+            <label class="block text-xs font-bold uppercase text-gray-600 mb-2">Enter Numerical Answer</label>
+            <input id="numInput" type="number" step="any" value="${resp.answer}" oninput="setTempAnswer(this.value)" placeholder="Type your numeric value..." class="w-full sm:w-64 border border-gray-400 rounded px-3 py-2 text-base font-mono focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+        `;
+      }
+    }
+
+    function setTempAnswer(val) {
+      const q = activeTest.questions[currentQuestionIndex];
+      responses[q.id].answer = String(val).trim();
+    }
+
+    function saveAndNext() {
+      const q = activeTest.questions[currentQuestionIndex];
+      const val = responses[q.id].answer;
+      responses[q.id].status = val !== '' ? 'answered' : 'not-answered';
+      goToNextQuestion();
+    }
+
+    function markForReviewAndNext() {
+      const q = activeTest.questions[currentQuestionIndex];
+      const val = responses[q.id].answer;
+      responses[q.id].status = val !== '' ? 'answered-marked' : 'marked';
+      goToNextQuestion();
+    }
+
+    function clearResponse() {
+      const q = activeTest.questions[currentQuestionIndex];
+      responses[q.id].answer = '';
+      responses[q.id].status = 'not-answered';
+      renderQuestion();
+      renderPalette();
+    }
+
+    function goToNextQuestion() {
+      if (currentQuestionIndex < activeTest.questions.length - 1) {
+        currentQuestionIndex++;
+        const nextQ = activeTest.questions[currentQuestionIndex];
+        currentSubject = nextQ.subject;
+        markQuestionVisited(nextQ.id);
+      }
+      renderSubjectTabs();
+      renderQuestion();
+      renderPalette();
+    }
+
+    function jumpToQuestion(idx) {
+      currentQuestionIndex = idx;
+      const q = activeTest.questions[idx];
+      currentSubject = q.subject;
+      markQuestionVisited(q.id);
+      renderSubjectTabs();
+      renderQuestion();
+      renderPalette();
+    }
+
+    function renderPalette() {
+      const grid = document.getElementById('paletteGrid');
+      let ans = 0, notAns = 0, marked = 0, notVis = 0;
+
+      // Global counts
+      activeTest.questions.forEach(q => {
+        const st = responses[q.id].status;
+        if (st === 'answered') ans++;
+        else if (st === 'not-answered') notAns++;
+        else if (st === 'marked' || st === 'answered-marked') marked++;
+        else notVis++;
+      });
+
+      document.getElementById('cntAnswered').textContent = ans;
+      document.getElementById('cntNotAnswered').textContent = notAns;
+      document.getElementById('cntMarked').textContent = marked;
+      document.getElementById('cntNotVisited').textContent = notVis;
+
+      // Buttons for active subject
+      grid.innerHTML = '';
+      activeTest.questions.forEach((q, idx) => {
+        if (q.subject !== currentSubject) return;
+        const st = responses[q.id].status;
+        const btn = document.createElement('button');
+        btn.textContent = q.id;
+        btn.className = `nta-btn status-${st} ${idx === currentQuestionIndex ? 'active-q' : ''}`;
+        btn.onclick = () => jumpToQuestion(idx);
+        grid.appendChild(btn);
+      });
+    }
+
+    function saveProgressAndExit() {
+      const payload = {
+        testId: activeTest.id,
+        testTitle: activeTest.title,
+        responses,
+        remainingSeconds,
+        currentSubject,
+        currentQuestionIndex
+      };
+      localStorage.setItem(STORAGE_PROGRESS_PREFIX + currentUser.roll, JSON.stringify(payload));
+      showToast('Progress saved! You can resume anytime from Dashboard.');
+      showDashboard();
+    }
+
+    function promptSubmitTest() {
+      showConfirm(
+        'Submit Mock Test?',
+        'Are you sure you want to finish and submit the test? Your score report and detailed review will be generated immediately.',
+        () => submitTest()
+      );
+    }
+
+    function submitTest() {
+      stopTimer();
+      let totalScore = 0, attempted = 0, correct = 0, incorrect = 0, unattempted = 0;
+      const breakdown = {
+        Physics: { score: 0, correct: 0, incorrect: 0, unattempted: 0 },
+        Chemistry: { score: 0, correct: 0, incorrect: 0, unattempted: 0 },
+        Maths: { score: 0, correct: 0, incorrect: 0, unattempted: 0 }
+      };
+
+      const reviewItems = activeTest.questions.map(q => {
+        const userAns = (responses[q.id]?.answer || '').trim();
+        const correctAns = String(q.answer).trim();
+        let outcome = 'unattempted';
+        let marks = 0;
+
+        if (userAns === '') {
+          unattempted++;
+          breakdown[q.subject].unattempted++;
+        } else {
+          attempted++;
+          const isRight = q.type === 'MCQ'
+            ? userAns.toUpperCase() === correctAns.toUpperCase()
+            : Number(userAns) === Number(correctAns);
+          if (isRight) {
+            outcome = 'correct';
+            marks = 4;
+            correct++;
+            breakdown[q.subject].correct++;
+          } else {
+            outcome = 'incorrect';
+            marks = q.type === 'MCQ' ? -1 : 0;
+            incorrect++;
+            breakdown[q.subject].incorrect++;
+          }
+          totalScore += marks;
+          breakdown[q.subject].score += marks;
+        }
+
+        return { ...q, userAns, correctAns, outcome, marks };
+      });
+
+      const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+      const resultObj = {
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+        testTitle: activeTest.title,
+        totalScore,
+        maxScore: activeTest.questions.length * 4,
+        attempted,
+        correct,
+        incorrect,
+        unattempted,
+        accuracy,
+        breakdown,
+        reviewItems
+      };
+
+      // Save result to localStorage
+      const allResults = JSON.parse(localStorage.getItem(STORAGE_RESULTS_PREFIX + currentUser.roll) || '[]');
+      allResults.unshift(resultObj);
+      localStorage.setItem(STORAGE_RESULTS_PREFIX + currentUser.roll, JSON.stringify(allResults));
+      localStorage.removeItem(STORAGE_PROGRESS_PREFIX + currentUser.roll);
+
+      currentReviewResult = resultObj;
+      renderResultView(resultObj);
+    }
+
+    // =========================================================================
+    // 6. RESULT OVERVIEW & REVIEW MODE
+    // =========================================================================
+    function openResultOverview(idx) {
+      const results = JSON.parse(localStorage.getItem(STORAGE_RESULTS_PREFIX + currentUser.roll) || '[]');
+      const r = results[idx];
+      if (!r) return;
+      currentReviewResult = r;
+      renderResultView(r);
+    }
+
+    function renderResultView(r) {
+      showView('resultView');
+      document.getElementById('resTestName').textContent = `${r.testTitle} • Submitted on ${r.date}`;
+      document.getElementById('resTotalScore').textContent = `${r.totalScore} / ${r.maxScore}`;
+      document.getElementById('resAttempted').textContent = r.attempted;
+      document.getElementById('resCorrect').textContent = r.correct;
+      document.getElementById('resIncorrect').textContent = r.incorrect;
+      document.getElementById('resUnattempted').textContent = r.unattempted;
+      document.getElementById('resAccuracy').textContent = `${r.accuracy}%`;
+
+      const tbody = document.getElementById('resBreakdownBody');
+      tbody.innerHTML = ['Physics', 'Chemistry', 'Maths'].map(sub => {
+        const b = r.breakdown[sub] || { score: 0, correct: 0, incorrect: 0, unattempted: 0 };
+        return `
+          <tr>
+            <td class="px-4 py-3 font-bold text-gray-900">${sub}</td>
+            <td class="px-4 py-3 font-bold text-blue-800">${b.score}</td>
+            <td class="px-4 py-3 text-emerald-700 font-semibold">${b.correct}</td>
+            <td class="px-4 py-3 text-red-600 font-semibold">${b.incorrect}</td>
+            <td class="px-4 py-3 text-gray-600">${b.unattempted}</td>
+          </tr>
+        `;
+      }).join('');
+
+      filterReview('all');
+    }
+
+    function filterReview(filter) {
+      document.querySelectorAll('.rev-filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = 'rev-filter-btn bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded';
+        } else {
+          btn.className = 'rev-filter-btn bg-gray-200 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded';
+        }
+      });
+
+      const container = document.getElementById('reviewQuestionsContainer');
+      const items = currentReviewResult.reviewItems.filter(it => filter === 'all' || it.outcome === filter);
+      if (items.length === 0) {
+        container.innerHTML = `<div class="text-center text-sm text-gray-500 py-8">No questions match this filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(it => {
+        const badgeClass = it.outcome === 'correct'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : it.outcome === 'incorrect'
+            ? 'bg-red-100 text-red-800 border-red-300'
+            : 'bg-gray-100 text-gray-700 border-gray-300';
+        const outcomeLabel = it.outcome === 'correct'
+          ? 'Correct (+4)'
+          : it.outcome === 'incorrect'
+            ? `Incorrect (${it.marks})`
+            : 'Unattempted (0)';
+
+        return `
+          <div class="border border-gray-300 rounded-lg p-4 bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-blue-900 text-sm">Q${it.id} (${it.subject})</span>
+                <span class="text-[11px] bg-gray-100 border border-gray-300 px-2 py-0.5 rounded">${it.type}</span>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded border ${badgeClass}">${outcomeLabel}</span>
+            </div>
+            <p class="text-sm text-gray-800 whitespace-pre-line mb-3">${it.text}</p>
+            <div class="flex flex-wrap gap-4 text-xs bg-gray-50 p-2.5 rounded border border-gray-200">
+              <div><strong>Your Answer:</strong> <span class="font-mono">${it.userAns || 'Not Attempted'}</span></div>
+              <div><strong>Correct Key (Demo):</strong> <span class="font-mono text-emerald-700 font-bold">${it.correctAns}</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. INITIALIZE APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedSession = JSON.parse(localStorage.getItem(STORAGE_SESSION) || 'null');
+      if (savedSession && savedSession.roll) {
+        currentUser = savedSession;
+        showDashboard();
+      } else {
+        showView('authView');
+      }
+    });
+  </script>
+</body>
+</html>
